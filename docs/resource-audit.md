@@ -38,7 +38,7 @@
 
 | 能力层 | 首选（采用） | 备选 | 说明 |
 |---|---|---|---|
-| **工作流编排（Skill）** | **`fufu-atelier`（阿福画室）** | `ui-ux-pro-max-skill`（Basic 开源规则） | 统一串联选风格、锁 `DESIGN.md`、反噪点规则与双端截图质检 |
+| **工作流编排（Skill）** | **`fufu-atelier`（Fufu Atelier）** | `ui-ux-pro-max-skill`（Basic 开源规则） | 统一串联选风格、锁 `DESIGN.md`、反噪点规则与双端截图质检 |
 | **设计风格与 Token** | **StyleKit**（国内，MIT） | `website_designs` / `Sharp-design` | 覆盖 154 套风格及 `stylekit_lint_code` 静态规则校验 |
 | **真实网站案例** | **Awwwards MCP**（MIT，需 Node ≥ 22.13） | `Design-MCP` / `hello-design` | 提供真实站点配色、技术栈与动效结构分析 |
 | **基础业务组件** | **shadcn/ui**（React） / **TDesign**（国内多端） | **Naive UI**（Vue 3） / **Arco** / **Semi** | 一个项目仅锁定 1 套基础组件外观，禁止跨库拼接 |

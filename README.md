@@ -1,4 +1,4 @@
-# Fufu Atelier · 阿福画室
+# Fufu Atelier
 
 ![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)
 ![Skill Standard](https://img.shields.io/badge/Agent_Skill-fufu--atelier-6366f1?style=flat-square)
@@ -7,7 +7,7 @@
 
 **简体中文** · [English](README.en.md)
 
-**阿福画室（Fufu Atelier）** 是一套面向 AI Coding Agent 的跨平台、多风格前端设计工作流（Agent Skill + 多端 MCP 适配 + 双端浏览器质检）。它用「**选定风格 → 锁定 `DESIGN.md` 契约 → 调用已核实开源资源 → 双端真实渲染验收**」的闭环，取代“凭记忆盲写”的陈旧后台模板，同时支持管理后台、开发者工具、游戏官网、动漫专题与创意品牌站。
+**Fufu Atelier** 是一套面向 AI Coding Agent 的跨平台、多风格前端设计工作流（Agent Skill + 多端 MCP 适配 + 双端浏览器质检）。它用「**选定风格 → 锁定 `DESIGN.md` 契约 → 调用已核实开源资源 → 双端真实渲染验收**」的闭环，取代“凭记忆盲写”的陈旧后台模板，同时支持管理后台、开发者工具、游戏官网、动漫专题与创意品牌站。
 
 ---
 

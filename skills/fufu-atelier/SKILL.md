@@ -1,9 +1,9 @@
 ---
 name: fufu-atelier
-description: 阿福画室（Fufu Atelier）——兼容 Antigravity、Codex、DSH、Claude Code 与 Cursor 的通用多风格前端设计工作流。适用于管理后台、开发者工具、游戏官网、动漫/二次元、品牌官网、作品集等页面生成；当需要摆脱 AI 老旧后台模板感、消除失真与视觉噪点、或保证多页面组件风格高度一致时触发。
+description: Fufu Atelier — 兼容 Antigravity、Codex、DSH、Claude Code 与 Cursor 的通用多风格前端设计工作流。适用于管理后台、开发者工具、游戏官网、动漫/二次元、品牌官网、作品集等页面生成；当需要摆脱 AI 老旧后台模板感、消除失真与视觉噪点、或保证多页面组件风格高度一致时触发。
 ---
 
-# 阿福画室（Fufu Atelier）
+# Fufu Atelier
 
 > 先定风格与设计契约，再用成熟组件与原生视觉素材实现，最后用真实浏览器在双端宽度下截图验收——彻底告别“凭记忆盲写”的陈旧 AI 前端模板。
 

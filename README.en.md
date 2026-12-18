@@ -1,4 +1,4 @@
-# Fufu Atelier (阿福画室)
+# Fufu Atelier
 
 ![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)
 ![Skill Standard](https://img.shields.io/badge/Agent_Skill-fufu--atelier-6366f1?style=flat-square)

@@ -1,7 +1,7 @@
 {
   "name": "fufu-atelier",
   "version": "1.0.0",
-  "description": "阿福画室（Fufu Atelier）——兼容 DSH、Codex、Antigravity、Claude Code 与 Cursor 的通用多风格 AI 前端设计与防噪点质检工作流",
+  "description": "Fufu Atelier — 兼容 DSH、Codex、Antigravity、Claude Code 与 Cursor 的通用多风格 AI 前端设计与防噪点质检工作流",
   "license": "MIT",
   "type": "module",
   "author": "fufu223 (黑虎阿福)",
