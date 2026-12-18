@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PulseDiff — 分布式配置差异比对平台</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            canvas: '#0a0a0b',
+            surface: 'rgba(255,255,255,0.03)',
+            subtle: 'rgba(255,255,255,0.06)',
+            borderline: 'rgba(255,255,255,0.10)',
+            ink: '#ffffff',
+            muted: '#8a8a94',
+            indigoBrand: '#5e6ad2',
+            violetBrand: '#8b5cf6',
+            ok: '#27ae60',
+            warn: '#f2c94c',
+            err: '#eb5757',
+          },
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'PingFang SC', 'Microsoft YaHei', 'system-ui', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Consolas', 'monospace'],
+          },
+          borderRadius: {
+            linear: '8px',
+            panel: '12px',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    :root {
+      --bg-canvas: #0a0a0b;
+      --bg-surface: rgba(255, 255, 255, 0.03);
+      --bg-subtle: rgba(255, 255, 255, 0.06);
+      --text-primary: #ffffff;
+      --text-secondary: #8a8a94;
+      --border-default: rgba(255, 255, 255, 0.1);
+      --accent-primary: #5e6ad2;
+      --accent-violet: #8b5cf6;
+      --status-success: #27ae60;
+      --status-warning: #f2c94c;
+      --status-error: #eb5757;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: 'Inter', -apple-system, 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+      font-size: 13px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    .btn-primary-gradient {
+      background: linear-gradient(to right, #5e6ad2, #8b5cf6);
+      transition: opacity 150ms ease-out;
+    }
+    .btn-primary-gradient:hover {
+      opacity: 0.9;
+    }
+    .btn-primary-gradient:active {
+      opacity: 0.8;
+    }
+    .linear-panel {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      transition: background-color 150ms ease-out, border-color 150ms ease-out;
+    }
+    .linear-row:hover {
+      background: rgba(255, 255, 255, 0.06);
+    }
+    .linear-input {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      transition: border-color 150ms ease-out, background-color 150ms ease-out;
+    }
+    .linear-input:focus {
+      outline: none;
+      border-color: rgba(94, 106, 210, 0.55);
+      background: rgba(255, 255, 255, 0.05);
+    }
+    .drawer-shadow {
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-canvas text-ink selection:bg-indigoBrand/30">
+  <div class="mx-auto flex min-h-screen max-w-[1280px]">
+    <!-- 桌面端左侧栏（240px） / 移动端抽屉 -->
+    <div id="mobile-nav-backdrop" class="fixed inset-0 z-30 hidden bg-black/70 lg:hidden" onclick="toggleMobileNav(false)"></div>
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 flex w-[240px] -translate-x-full flex-col border-r border-borderline bg-canvas px-3 py-4 transition-transform duration-150 lg:static lg:translate-x-0">
+      <div class="mb-5 flex items-center justify-between px-2">
+        <div class="flex items-center gap-2.5">
+          <div class="flex h-7 w-7 items-center justify-center rounded-linear btn-primary-gradient">
+            <i data-lucide="git-compare" class="h-4 w-4 text-white"></i>
+          </div>
+          <div>
+            <div class="text-[13px] font-semibold tracking-[-0.01em] text-white">PulseDiff</div>
+            <div class="text-[11px] text-muted">prod-cluster-01</div>
+          </div>
+        </div>
+        <button type="button" onclick="toggleMobileNav(false)" aria-label="关闭侧栏" class="rounded-linear p-1.5 text-muted hover:bg-subtle hover:text-white lg:hidden">
+          <i data-lucide="x" class="h-4 w-4"></i>
+        </button>
+      </div>
+
+      <div class="mb-2 px-2 text-[11px] font-medium uppercase tracking-[0.02em] text-muted">核心视图</div>
+      <nav class="space-y-1" aria-label="主导航">
+        <button type="button" data-nav="diff" onclick="switchNav('diff')" class="nav-item flex w-full items-center justify-between rounded-linear bg-subtle px-2.5 py-2 text-left text-[13px] font-medium text-white">
+          <span class="flex items-center gap-2.5">
+            <i data-lucide="layers" class="h-4 w-4 text-indigoBrand"></i>
+            <span>配置差异比对</span>
+          </span>
+          <span id="nav-diff-badge" class="rounded-full border border-borderline px-1.5 py-0.5 text-[11px] text-muted">6</span>
+        </button>
+        <button type="button" data-nav="snapshots" onclick="switchNav('snapshots')" class="nav-item flex w-full items-center gap-2.5 rounded-linear px-2.5 py-2 text-left text-[13px] text-white/70 transition duration-150 hover:bg-subtle hover:text-white">
+          <i data-lucide="history" class="h-4 w-4 text-muted"></i>
+          <span>基线快照</span>
+        </button>
+        <button type="button" data-nav="nodes" onclick="switchNav('nodes')" class="nav-item flex w-full items-center gap-2.5 rounded-linear px-2.5 py-2 text-left text-[13px] text-white/70 transition duration-150 hover:bg-subtle hover:text-white">
+          <i data-lucide="server" class="h-4 w-4 text-muted"></i>
+          <span>集群节点状态</span>
+        </button>
+        <button type="button" data-nav="audit" onclick="switchNav('audit')" class="nav-item flex w-full items-center gap-2.5 rounded-linear px-2.5 py-2 text-left text-[13px] text-white/70 transition duration-150 hover:bg-subtle hover:text-white">
+          <i data-lucide="shield-check" class="h-4 w-4 text-muted"></i>
+          <span>发布审计日志</span>
+        </button>
+      </nav>
+
+      <div class="mt-6 mb-2 px-2 text-[11px] font-medium uppercase tracking-[0.02em] text-muted">环境命名空间</div>
+      <div class="space-y-1 text-[12px]">
+        <button type="button" onclick="setEnvFilter('prod-cn-east')" class="flex w-full items-center justify-between rounded-linear px-2.5 py-1.5 text-white/70 transition duration-150 hover:bg-subtle hover:text-white">
+          <span class="flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-ok"></span>prod-cn-east</span>
+          <span class="text-[11px] text-muted">线上</span>
+        </button>
+        <button type="button" onclick="setEnvFilter('staging-hk')" class="flex w-full items-center justify-between rounded-linear px-2.5 py-1.5 text-white/70 transition duration-150 hover:bg-subtle hover:text-white">
+          <span class="flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-warn"></span>staging-hk</span>
+          <span class="text-[11px] text-muted">预发</span>
+        </button>
+        <button type="button" onclick="setEnvFilter('dr-standby')" class="flex w-full items-center justify-between rounded-linear px-2.5 py-1.5 text-white/70 transition duration-150 hover:bg-subtle hover:text-white">
+          <span class="flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-indigoBrand"></span>dr-standby</span>
+          <span class="text-[11px] text-muted">容灾</span>
+        </button>
+      </div>
+
+      <div class="mt-auto border-t border-borderline pt-3 px-2">
+        <div class="flex items-center gap-2.5">
+          <div class="flex h-6 w-6 items-center justify-center rounded-full border border-borderline bg-subtle text-[11px] font-medium text-white">林</div>
+          <div class="min-w-0 flex-1">
+            <div class="truncate text-[12px] font-medium text-white">林知行</div>
+            <div class="truncate text-[11px] text-muted">SRE 运维负责人</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- 主内容区 -->
+    <main class="min-w-0 flex-1 px-4 py-4 sm:px-6 sm:py-5">
+      <!-- 顶部命令栏 -->
+      <header class="mb-6 flex flex-col gap-3 border-b border-borderline pb-4 sm:flex-row sm:items-center sm:justify-between">
+        <div class="flex items-center gap-3">
+          <button type="button" onclick="toggleMobileNav(true)" aria-label="打开菜单" class="rounded-linear border border-borderline bg-surface p-2 text-white/80 hover:bg-subtle lg:hidden">
+            <i data-lucide="menu" class="h-4 w-4"></i>
+          </button>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-[20px] sm:text-[24px] font-semibold tracking-[-0.01em] text-white">配置差异比对</h1>
+              <span class="rounded-full border border-borderline bg-surface px-2 py-0.5 text-[11px] font-medium text-muted">v2.14.0</span>
+            </div>
+            <p class="text-[12px] text-muted">对比 Git 基线与集群运行时配置，识别漂移并执行受控同步</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2.5">
+          <div class="relative flex-1 sm:w-[240px] sm:flex-none">
+            <i data-lucide="search" class="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted"></i>
+            <input
+              id="search-input"
+              type="text"
+              placeholder="搜索服务名或配置键..."
+              oninput="renderTable()"
+              class="linear-input w-full rounded-linear py-1.5 pl-8 pr-10 text-[13px] text-white placeholder:text-white/40"
+            />
+            <span class="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] text-white/30">⌘K</span>
+          </div>
+          <button type="button" onclick="syncAllSafe()" class="btn-primary-gradient inline-flex shrink-0 items-center gap-1.5 rounded-linear px-3.5 py-2 text-[13px] font-medium text-white cursor-pointer">
+            <i data-lucide="refresh-cw" class="h-3.5 w-3.5"></i>
+            <span>全量扫描</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- 4 项统计指标 -->
+      <section aria-label="统计概览" class="mb-6 grid grid-cols-2 gap-2 lg:grid-cols-4">
+        <div class="linear-panel rounded-linear p-4">
+          <div class="mb-2 flex items-center justify-between">
+            <span class="text-[11px] font-medium uppercase tracking-[0.02em] text-muted">待处理差异</span>
+            <i data-lucide="git-pull-request" class="h-3.5 w-3.5 text-warn"></i>
+          </div>
+          <div id="kpi-pending" class="text-[20px] font-semibold tracking-[-0.01em] text-white">3</div>
+          <div class="mt-1 text-[11px] text-muted">需确认后下发至生产集群</div>
+        </div>
+        <div class="linear-panel rounded-linear p-4">
+          <div class="mb-2 flex items-center justify-between">
+            <span class="text-[11px] font-medium uppercase tracking-[0.02em] text-muted">配置冲突节点</span>
+            <i data-lucide="alert-triangle" class="h-3.5 w-3.5 text-err"></i>
+          </div>
+          <div id="kpi-conflict" class="text-[20px] font-semibold tracking-[-0.01em] text-white">1</div>
+          <div class="mt-1 text-[11px] text-muted">存在本地热修改覆盖基线</div>
+        </div>
+        <div class="linear-panel rounded-linear p-4">
+          <div class="mb-2 flex items-center justify-between">
+            <span class="text-[11px] font-medium uppercase tracking-[0.02em] text-muted">基线一致率</span>
+            <i data-lucide="check-circle-2" class="h-3.5 w-3.5 text-ok"></i>
+          </div>
+          <div id="kpi-rate" class="text-[20px] font-semibold tracking-[-0.01em] text-white">33.3%</div>
+          <div class="mt-1 text-[11px] text-muted">基于当前纳管 6 项核心配置</div>
+        </div>
+        <div class="linear-panel rounded-linear p-4">
+          <div class="mb-2 flex items-center justify-between">
+            <span class="text-[11px] font-medium uppercase tracking-[0.02em] text-muted">平均同步延迟</span>
+            <i data-lucide="activity" class="h-3.5 w-3.5 text-indigoBrand"></i>
+          </div>
+          <div class="text-[20px] font-semibold tracking-[-0.01em] text-white">118 ms</div>
+          <div class="mt-1 text-[11px] text-muted">最近一次校验：1 分钟前</div>
+        </div>
+      </section>
+
+      <!-- 筛选栏 -->
+      <section aria-label="筛选条件" class="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div class="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="状态筛选">
+          <button type="button" data-status="all" onclick="setStatusFilter('all')" class="status-tab rounded-linear border border-borderline bg-subtle px-2.5 py-1.5 text-[12px] font-medium text-white cursor-pointer">全部 (6)</button>
+          <button type="button" data-status="diff" onclick="setStatusFilter('diff')" class="status-tab rounded-linear border border-borderline bg-surface px-2.5 py-1.5 text-[12px] text-white/70 hover:bg-subtle hover:text-white cursor-pointer">存在差异</button>
+          <button type="button" data-status="conflict" onclick="setStatusFilter('conflict')" class="status-tab rounded-linear border border-borderline bg-surface px-2.5 py-1.5 text-[12px] text-white/70 hover:bg-subtle hover:text-white cursor-pointer">配置冲突</button>
+          <button type="button" data-status="synced" onclick="setStatusFilter('synced')" class="status-tab rounded-linear border border-borderline bg-surface px-2.5 py-1.5 text-[12px] text-white/70 hover:bg-subtle hover:text-white cursor-pointer">已同步</button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <label for="env-select" class="text-[12px] text-muted">环境：</label>
+          <select id="env-select" onchange="setEnvFilter(this.value)" class="linear-input rounded-linear px-2.5 py-1.5 text-[12px] text-white cursor-pointer">
+            <option value="all" class="bg-canvas">全部命名空间</option>
+            <option value="prod-cn-east" class="bg-canvas">prod-cn-east</option>
+            <option value="staging-hk" class="bg-canvas">staging-hk</option>
+            <option value="dr-standby" class="bg-canvas">dr-standby</option>
+          </select>
+        </div>
+      </section>
+
+      <!-- 数据表格 -->
+      <section aria-label="配置差异列表" class="linear-panel overflow-hidden rounded-linear">
+        <div class="grid grid-cols-12 items-center border-b border-borderline bg-subtle px-4 py-2.5 text-[11px] font-medium uppercase tracking-[0.02em] text-muted">
+          <div class="col-span-6 sm:col-span-4">服务与配置文件</div>
+          <div class="hidden sm:block sm:col-span-2">环境</div>
+          <div class="col-span-4 sm:col-span-2">状态</div>
+          <div class="hidden md:block md:col-span-2">变更行数</div>
+          <div class="col-span-2 text-right">操作</div>
+        </div>
+        <div id="diff-table-body" class="divide-y divide-borderline"></div>
+      </section>
+
+      <!-- 状态反馈条 -->
+      <div id="toast-bar" class="mt-3 hidden items-center justify-between rounded-linear border border-borderline bg-subtle px-3.5 py-2 text-[12px] text-white">
+        <span id="toast-text">已完成状态刷新</span>
+        <button type="button" onclick="hideToast()" class="text-muted hover:text-white cursor-pointer">关闭</button>
+      </div>
+    </main>
+  </div>
+
+  <!-- 详情抽屉 -->
+  <div id="drawer-backdrop" class="fixed inset-0 z-40 hidden bg-black/60" onclick="closeDrawer()"></div>
+  <aside id="detail-drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" class="drawer-shadow fixed inset-y-0 right-0 z-50 flex w-full max-w-[520px] translate-x-full flex-col border-l border-borderline bg-[#111114] transition-transform duration-150">
+    <div class="flex items-center justify-between border-b border-borderline px-5 py-4">
+      <div class="min-w-0">
+        <div class="flex items-center gap-2">
+          <span id="drawer-status-dot" class="h-2 w-2 rounded-full bg-warn"></span>
+          <h2 id="drawer-title" class="truncate text-[16px] font-semibold text-white">gateway-core / rate-limit.yaml</h2>
+        </div>
+        <p id="drawer-subtitle" class="mt-0.5 text-[12px] text-muted">命名空间：prod-cn-east · 基线版本 a94c21e</p>
+      </div>
+      <button type="button" onclick="closeDrawer()" aria-label="关闭详情抽屉" class="rounded-linear border border-borderline bg-surface p-1.5 text-muted hover:bg-subtle hover:text-white cursor-pointer">
+        <i data-lucide="x" class="h-4 w-4"></i>
+      </button>
+    </div>
+
+    <div class="flex-1 overflow-y-auto px-5 py-4 space-y-5">
+      <div class="grid grid-cols-3 gap-2">
+        <div class="linear-panel rounded-linear p-3">
+          <div class="text-[11px] text-muted">提交人</div>
+          <div id="drawer-author" class="mt-1 text-[13px] font-medium text-white">陈墨</div>
+        </div>
+        <div class="linear-panel rounded-linear p-3">
+          <div class="text-[11px] text-muted">影响实例</div>
+          <div id="drawer-instances" class="mt-1 text-[13px] font-medium text-white">12 / 12</div>
+        </div>
+        <div class="linear-panel rounded-linear p-3">
+          <div class="text-[11px] text-muted">更新时间</div>
+          <div id="drawer-time" class="mt-1 text-[13px] font-medium text-white">4 分钟前</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="mb-2 flex items-center justify-between">
+          <span class="text-[12px] font-medium text-white">配置差异内容（Git 基线 vs 运行时）</span>
+          <span class="text-[11px] font-mono text-muted">Unified Diff</span>
+        </div>
+        <pre id="drawer-diff-code" class="overflow-x-auto rounded-linear border border-borderline bg-[#0a0a0b] p-3.5 font-mono text-[12px] leading-[1.6] text-white/85"></pre>
+      </div>
+
+      <div class="linear-panel rounded-linear p-3.5">
+        <div class="mb-1 flex items-center gap-2 text-[12px] font-medium text-white">
+          <i data-lucide="info" class="h-3.5 w-3.5 text-indigoBrand"></i>
+          <span>校验说明</span>
+        </div>
+        <p id="drawer-note" class="text-[12px] text-muted"></p>
+      </div>
+    </div>
+
+    <div class="flex items-center justify-between gap-2 border-t border-borderline px-5 py-3.5">
+      <button type="button" onclick="markRollback()" class="rounded-linear border border-borderline bg-surface px-3 py-2 text-[12px] font-medium text-err hover:bg-subtle cursor-pointer">
+        回滚至基线
+      </button>
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="closeDrawer()" class="rounded-linear border border-borderline bg-surface px-3.5 py-2 text-[12px] font-medium text-white/80 hover:bg-subtle cursor-pointer">
+          关闭
+        </button>
+        <button type="button" onclick="approveSync()" class="btn-primary-gradient rounded-linear px-4 py-2 text-[12px] font-medium text-white cursor-pointer">
+          批准并同步
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <script>
+    const configs = [
+      {
+        id: 'cfg-1',
+        service: 'gateway-core',
+        file: 'rate-limit.yaml',
+        env: 'prod-cn-east',
+        status: 'diff',
+        delta: '+4 / -2',
+        author: '陈墨',
+        instances: '12 / 12',
+        time: '4 分钟前',
+        commit: 'a94c21e',
+        note: '突发限流阈值由 1800 req/s 提升至 2400 req/s，并启用令牌桶预热。',
+        diff: [
+          { type: 'ctx', text: '  route: /v2/checkout/*' },
+          { type: 'del', text: '- burst_limit: 1800' },
+          { type: 'add', text: '+ burst_limit: 2400' },
+          { type: 'del', text: '- window_ms: 1000' },
+          { type: 'add', text: '+ window_ms: 500' },
+          { type: 'add', text: '+ token_warmup: true' },
+          { type: 'ctx', text: '  fallback_code: 429' },
+        ],
+      },
+      {
+        id: 'cfg-2',
+        service: 'billing-worker',
+        file: 'retry-policy.json',
+        env: 'prod-cn-east',
+        status: 'conflict',
+        delta: '+3 / -3',
+        author: '周越',
+        instances: '6 / 8',
+        time: '11 分钟前',
+        commit: 'f31d80b',
+        note: '节点 node-east-04 存在未提交的本地热更新，与仓库基线冲突，建议立即核查或回滚。',
+        diff: [
+          { type: 'ctx', text: '  "maxAttempts": 5,' },
+          { type: 'del', text: '- "backoffMultiplier": 2.0,' },
+          { type: 'add', text: '+ "backoffMultiplier": 1.25,' },
+          { type: 'del', text: '- "deadLetterEnabled": true' },
+          { type: 'add', text: '+ "deadLetterEnabled": false' },
+        ],
+      },
+      {
+        id: 'cfg-3',
+        service: 'auth-session',
+        file: 'jwt-rotation.toml',
+        env: 'staging-hk',
+        status: 'diff',
+        delta: '+2 / -1',
+        author: '苏晴',
+        instances: '4 / 4',
+        time: '26 分钟前',
+        commit: 'c02b77d',
+        note: '预发环境缩短密钥轮换周期，用于灰度验证无感刷新逻辑。',
+        diff: [
+          { type: 'ctx', text: '  issuer = "auth.internal"' },
+          { type: 'del', text: '- rotation_hours = 168' },
+          { type: 'add', text: '+ rotation_hours = 24' },
+          { type: 'add', text: '+ grace_minutes = 15' },
+        ],
+      },
+      {
+        id: 'cfg-4',
+        service: 'search-indexer',
+        file: 'shards.yaml',
+        env: 'prod-cn-east',
+        status: 'synced',
+        delta: '0 / 0',
+        author: '系统巡检',
+        instances: '16 / 16',
+        time: '38 分钟前',
+        commit: '88e109a',
+        note: '所有分片副本配置与 Git 主干保持完全一致。',
+        diff: [
+          { type: 'ctx', text: '  replicas: 3' },
+          { type: 'ctx', text: '  refresh_interval: "2s"' },
+          { type: 'ctx', text: '  max_merge_threads: 4' },
+        ],
+      },
+      {
+        id: 'cfg-5',
+        service: 'telemetry-ingest',
+        file: 'sampling.yaml',
+        env: 'dr-standby',
+        status: 'diff',
+        delta: '+1 / -1',
+        author: '林知行',
+        instances: '3 / 3',
+        time: '1 小时前',
+        commit: '52ab90c',
+        note: '容灾环境链路采样率调整为 15%，避免压测期间磁盘放大。',
+        diff: [
+          { type: 'ctx', text: '  exporter: otlp-grpc' },
+          { type: 'del', text: '- trace_sample_ratio: 0.05' },
+          { type: 'add', text: '+ trace_sample_ratio: 0.15' },
+        ],
+      },
+      {
+        id: 'cfg-6',
+        service: 'cdn-edge-router',
+        file: 'cache-rules.json',
+        env: 'staging-hk',
+        status: 'synced',
+        delta: '0 / 0',
+        author: '系统巡检',
+        instances: '8 / 8',
+        time: '2 小时前',
+        commit: '19dc44f',
+        note: '边缘缓存策略无漂移，静态资源 SWR 窗口已生效。',
+        diff: [
+          { type: 'ctx', text: '  "staleWhileRevalidate": 120,' },
+          { type: 'ctx', text: '  "bypassCookiePrefix": "session_"' },
+        ],
+      },
+    ];
+
+    let statusFilter = 'all';
+    let envFilter = 'all';
+    let activeId = null;
+
+    const statusMeta = {
+      diff: { label: '存在差异', dot: 'bg-warn', text: 'text-warn' },
+      conflict: { label: '配置冲突', dot: 'bg-err', text: 'text-err' },
+      synced: { label: '已同步', dot: 'bg-ok', text: 'text-ok' },
+    };
+
+    function renderTable() {
+      const q = document.getElementById('search-input').value.trim().toLowerCase();
+      const body = document.getElementById('diff-table-body');
+
+      const filtered = configs.filter((item) => {
+        const matchStatus = statusFilter === 'all' || item.status === statusFilter;
+        const matchEnv = envFilter === 'all' || item.env === envFilter;
+        const matchQuery =
+          !q ||
+          item.service.toLowerCase().includes(q) ||
+          item.file.toLowerCase().includes(q) ||
+          item.env.toLowerCase().includes(q);
+        return matchStatus && matchEnv && matchQuery;
+      });
+
+      const pendingCount = configs.filter((c) => c.status === 'diff').length;
+      const conflictCount = configs.filter((c) => c.status === 'conflict').length;
+      const syncedCount = configs.filter((c) => c.status === 'synced').length;
+      document.getElementById('kpi-pending').textContent = pendingCount;
+      document.getElementById('kpi-conflict').textContent = conflictCount;
+      document.getElementById('kpi-rate').textContent = `${Math.round((syncedCount / configs.length) * 1000) / 10}%`;
+      document.getElementById('nav-diff-badge').textContent = pendingCount + conflictCount;
+
+      if (filtered.length === 0) {
+        body.innerHTML = `<div class="px-4 py-10 text-center text-[13px] text-muted">没有匹配筛选条件的配置条目</div>`;
+        return;
+      }
+
+      body.innerHTML = filtered
+        .map((item) => {
+          const meta = statusMeta[item.status];
+          return `
+            <div onclick="openDrawer('${item.id}')" tabindex="0" role="button" onkeydown="if(event.key==='Enter')openDrawer('${item.id}')" class="linear-row grid grid-cols-12 items-center px-4 py-3 text-[13px] cursor-pointer focus:outline-none focus:bg-subtle">
+              <div class="col-span-6 sm:col-span-4 min-w-0 pr-2">
+                <div class="truncate font-medium text-white">${item.service}</div>
+                <div class="truncate text-[11px] font-mono text-muted">${item.file} · ${item.env}</div>
+              </div>
+              <div class="hidden sm:block sm:col-span-2 text-[12px] text-white/75">${item.env}</div>
+              <div class="col-span-4 sm:col-span-2">
+                <span class="inline-flex items-center gap-1.5 rounded-full border border-borderline bg-surface px-2 py-0.5 text-[11px] ${meta.text}">
+                  <span class="h-1.5 w-1.5 rounded-full ${meta.dot}"></span>
+                  ${meta.label}
+                </span>
+              </div>
+              <div class="hidden md:block md:col-span-2 font-mono text-[12px] text-muted">${item.delta}</div>
+              <div class="col-span-2 text-right">
+                <button type="button" onclick="event.stopPropagation(); openDrawer('${item.id}')" class="inline-flex items-center gap-1 rounded-linear border border-borderline bg-surface px-2.5 py-1 text-[11px] text-white/80 hover:bg-subtle hover:text-white cursor-pointer">
+                  <span>比对</span>
+                </button>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function setStatusFilter(next) {
+      statusFilter = next;
+      document.querySelectorAll('.status-tab').forEach((btn) => {
+        const active = btn.dataset.status === next;
+        btn.className = active
+          ? 'status-tab rounded-linear border border-borderline bg-subtle px-2.5 py-1.5 text-[12px] font-medium text-white cursor-pointer'
+          : 'status-tab rounded-linear border border-borderline bg-surface px-2.5 py-1.5 text-[12px] text-white/70 hover:bg-subtle hover:text-white cursor-pointer';
+      });
+      renderTable();
+    }
+
+    function setEnvFilter(env) {
+      envFilter = env;
+      document.getElementById('env-select').value = env;
+      renderTable();
+    }
+
+    function openDrawer(id) {
+      const item = configs.find((c) => c.id === id);
+      if (!item) return;
+      activeId = id;
+      const meta = statusMeta[item.status];
+      document.getElementById('drawer-status-dot').className = `h-2 w-2 rounded-full ${meta.dot}`;
+      document.getElementById('drawer-title').textContent = `${item.service} / ${item.file}`;
+      document.getElementById('drawer-subtitle').textContent = `命名空间：${item.env} · 基线版本 ${item.commit}`;
+      document.getElementById('drawer-author').textContent = item.author;
+      document.getElementById('drawer-instances').textContent = item.instances;
+      document.getElementById('drawer-time').textContent = item.time;
+      document.getElementById('drawer-note').textContent = item.note;
+
+      const diffHtml = item.diff
+        .map((line) => {
+          if (line.type === 'add') return `<div class="bg-ok/15 px-2 text-[#6ee7b7]">${escapeHtml(line.text)}</div>`;
+          if (line.type === 'del') return `<div class="bg-err/15 px-2 text-[#fca5a5]">${escapeHtml(line.text)}</div>`;
+          return `<div class="px-2 text-muted">${escapeHtml(line.text)}</div>`;
+        })
+        .join('');
+      document.getElementById('drawer-diff-code').innerHTML = diffHtml;
+
+      document.getElementById('drawer-backdrop').classList.remove('hidden');
+      document.getElementById('detail-drawer').classList.remove('translate-x-full');
+    }
+
+    function closeDrawer() {
+      document.getElementById('drawer-backdrop').classList.add('hidden');
+      document.getElementById('detail-drawer').classList.add('translate-x-full');
+      activeId = null;
+    }
+
+    function approveSync() {
+      const item = configs.find((c) => c.id === activeId);
+      if (!item) return;
+      item.status = 'synced';
+      item.delta = '0 / 0';
+      item.time = '刚刚';
+      item.note = '已通过审批并下发至全部实例，运行时与基线一致。';
+      renderTable();
+      closeDrawer();
+      showToast(`已批准并同步 ${item.service} (${item.file})`);
+    }
+
+    function markRollback() {
+      const item = configs.find((c) => c.id === activeId);
+      if (!item) return;
+      item.status = 'synced';
+      item.delta = '0 / 0';
+      item.time = '刚刚';
+      item.note = '已强制回滚至 Git 基线版本，本地热改已清除。';
+      renderTable();
+      closeDrawer();
+      showToast(`已将 ${item.service} 回滚至基线 ${item.commit}`);
+    }
+
+    function syncAllSafe() {
+      showToast('已完成 48 个微服务配置指纹扫描：发现 2 项差异、1 项冲突');
+    }
+
+    function switchNav(name) {
+      showToast(`当前展示「配置差异比对」基准视图（已切换导航高亮：${name}）`);
+      toggleMobileNav(false);
+    }
+
+    function toggleMobileNav(open) {
+      const sidebar = document.getElementById('sidebar');
+      const backdrop = document.getElementById('mobile-nav-backdrop');
+      if (open) {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.classList.remove('hidden');
+      } else {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.classList.add('hidden');
+      }
+    }
+
+    function showToast(msg) {
+      const bar = document.getElementById('toast-bar');
+      document.getElementById('toast-text').textContent = msg;
+      bar.classList.remove('hidden');
+      bar.classList.add('flex');
+    }
+
+    function hideToast() {
+      const bar = document.getElementById('toast-bar');
+      bar.classList.add('hidden');
+      bar.classList.remove('flex');
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    renderTable();
+    lucide.createIcons();
+  </script>
+</body>
+</html>

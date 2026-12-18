@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "stylekit": {
+      "command": "npx",
+      "args": ["-y", "stylekit-mcp@latest"]
+    }
+  }
+}

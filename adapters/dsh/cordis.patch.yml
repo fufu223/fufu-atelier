@@ -1,0 +1,13 @@
+- insert:
+    - id: stylekit-mcp
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: stylekit
+        transport: stdio
+        command: npx
+        args:
+          - '-y'
+          - 'stylekit-mcp@latest'
+        startupTimeoutMs: 30000
+        toolCallTimeoutMs: 120000
+        failOnStartupError: false

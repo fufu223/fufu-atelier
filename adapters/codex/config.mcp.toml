@@ -1,0 +1,5 @@
+# 将以下配置片段合并到 ~/.codex/config.toml 中启用 StyleKit MCP
+
+[mcp_servers.stylekit]
+command = "npx"
+args = ["-y", "stylekit-mcp@latest"]

@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZERO://PROTOCOL 零号协议 — 赛博动作竞技官网</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            void: '#0a0a0f',
+            cyanNeon: '#00ffff',
+            magentaNeon: '#ff00ff',
+            yellowNeon: '#ffff00',
+            greenNeon: '#00ff00',
+            alarmRed: '#ff0506',
+            inkLight: '#e0ffff',
+          },
+          fontFamily: {
+            mono: ['JetBrains Mono', 'ui-monospace', 'Consolas', 'monospace'],
+            sans: ['Inter', 'PingFang SC', 'Microsoft YaHei', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    :root {
+      --bg-canvas: #0a0a0f;
+      --accent-primary: #00ffff;
+      --accent-magenta: #ff00ff;
+    }
+    body {
+      background-color: var(--bg-canvas);
+      color: #e0ffff;
+      font-family: 'Inter', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+    /* 克制的 4px CRT 扫描线纹理（不遮挡交互） */
+    .scanline-overlay {
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 255, 255, 0.035) 0px,
+        rgba(0, 255, 255, 0.035) 1px,
+        transparent 1px,
+        transparent 4px
+      );
+      opacity: 0.6;
+    }
+    .neon-btn {
+      background: transparent;
+      border: 2px solid #00ffff;
+      border-radius: 2px;
+      color: #00ffff;
+      box-shadow: 0 0 12px rgba(0, 255, 255, 0.45);
+      transition: background-color 150ms ease-out, box-shadow 150ms ease-out;
+    }
+    .neon-btn:hover {
+      background: rgba(0, 255, 255, 0.14);
+      box-shadow: 0 0 22px rgba(0, 255, 255, 0.7);
+    }
+    .neon-btn:active {
+      background: rgba(0, 255, 255, 0.22);
+      box-shadow: 0 0 6px rgba(0, 255, 255, 0.5);
+    }
+    .neon-btn-magenta {
+      border: 2px solid #ff00ff;
+      border-radius: 2px;
+      color: #ff00ff;
+      box-shadow: 0 0 12px rgba(255, 0, 255, 0.4);
+      transition: background-color 150ms ease-out, box-shadow 150ms ease-out;
+    }
+    .neon-btn-magenta:hover {
+      background: rgba(255, 0, 255, 0.14);
+      box-shadow: 0 0 20px rgba(255, 0, 255, 0.65);
+    }
+    .hud-panel {
+      background: rgba(0, 255, 255, 0.04);
+      border: 1px solid rgba(0, 255, 255, 0.3);
+      border-radius: 4px;
+      clip-path: polygon(10px 0, 100% 0, 100% 100%, 0 100%, 0 10px);
+      transition: border-color 150ms ease-out, background-color 150ms ease-out, box-shadow 150ms ease-out;
+    }
+    .hud-panel:hover {
+      border-color: rgba(0, 255, 255, 0.6);
+      background: rgba(0, 255, 255, 0.07);
+      box-shadow: 0 0 16px rgba(0, 255, 255, 0.2);
+    }
+    .cyan-text-glow {
+      text-shadow: 0 0 10px rgba(0, 255, 255, 0.55);
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-void text-inkLight antialiased selection:bg-cyanNeon/25">
+  <div class="scanline-overlay fixed inset-0 z-40"></div>
+
+  <!-- 顶部 HUD 导航 -->
+  <header class="sticky top-0 z-30 border-b border-cyanNeon/25 bg-void/90 backdrop-blur-sm">
+    <div class="mx-auto flex max-w-[1280px] items-center justify-between px-4 py-3.5 sm:px-6">
+      <a href="#hero" class="flex items-center gap-2.5">
+        <span class="flex h-8 w-8 items-center justify-center rounded-[2px] border border-cyanNeon bg-cyanNeon/10 text-cyanNeon">
+          <i data-lucide="cpu" class="h-4 w-4"></i>
+        </span>
+        <div>
+          <div class="font-mono text-[14px] font-bold tracking-[0.12em] text-cyanNeon cyan-text-glow">ZERO://PROTOCOL</div>
+          <div class="font-mono text-[10px] tracking-[0.14em] text-inkLight/60">BUILD 0.9.4 // NEO-TOKYO</div>
+        </div>
+      </a>
+
+      <nav class="hidden items-center gap-7 font-mono text-[12px] tracking-[0.1em] text-inkLight/75 md:flex" aria-label="主导航">
+        <a href="#lore" class="hover:text-cyanNeon transition-colors">世界观</a>
+        <a href="#operators" class="hover:text-cyanNeon transition-colors">干员档案</a>
+        <a href="#news" class="hover:text-cyanNeon transition-colors">情报公告</a>
+        <a href="#download" class="hover:text-cyanNeon transition-colors">客户端下载</a>
+      </nav>
+
+      <div class="flex items-center gap-3">
+        <span class="hidden items-center gap-1.5 rounded-[2px] border border-greenNeon/40 bg-greenNeon/10 px-2.5 py-1 font-mono text-[11px] text-greenNeon sm:inline-flex">
+          <span class="h-1.5 w-1.5 rounded-full bg-greenNeon"></span>
+          <span>亚太节点 · ONLINE</span>
+        </span>
+        <a href="#download" class="neon-btn hidden px-4 py-2 font-mono text-[12px] font-bold tracking-[0.12em] sm:inline-flex items-center gap-1.5 cursor-pointer">
+          <i data-lucide="download" class="h-3.5 w-3.5"></i>
+          <span>立即部署</span>
+        </a>
+        <button type="button" onclick="toggleGameMenu()" aria-label="切换移动导航" class="rounded-[2px] border border-cyanNeon/40 p-2 text-cyanNeon md:hidden cursor-pointer">
+          <i data-lucide="menu" class="h-4 w-4"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- 移动端折叠菜单 -->
+    <div id="game-mobile-menu" class="hidden border-t border-cyanNeon/25 bg-void px-4 py-4 md:hidden">
+      <div class="flex flex-col gap-3 font-mono text-[13px] tracking-[0.08em]">
+        <a href="#lore" onclick="toggleGameMenu(false)" class="py-1 text-inkLight hover:text-cyanNeon">01 // 世界观</a>
+        <a href="#operators" onclick="toggleGameMenu(false)" class="py-1 text-inkLight hover:text-cyanNeon">02 // 干员档案</a>
+        <a href="#news" onclick="toggleGameMenu(false)" class="py-1 text-inkLight hover:text-cyanNeon">03 // 情报公告</a>
+        <a href="#download" onclick="toggleGameMenu(false)" class="py-1 text-cyanNeon">04 // 下载客户端</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- 全屏主视觉 Hero -->
+    <section id="hero" class="relative border-b border-cyanNeon/20">
+      <div class="mx-auto max-w-[1280px] px-4 py-6 sm:px-6 sm:py-10">
+        <div class="relative overflow-hidden rounded-[8px] border border-cyanNeon/40 bg-void">
+          <div class="aspect-[16/9] w-full">
+            <img src="assets/hero.jpg" alt="零号协议雨夜高架轨道赛博剑客主视觉" class="h-full w-full object-cover" />
+          </div>
+          <!-- 左侧暗色遮罩，保证字形锐利高对比 -->
+          <div class="hidden sm:block absolute inset-0 bg-gradient-to-r from-[#0a0a0f]/95 via-[#0a0a0f]/75 to-transparent"></div>
+
+          <div class="p-5 sm:p-10 sm:absolute sm:inset-y-0 sm:left-0 sm:flex sm:max-w-[560px] sm:flex-col sm:justify-center bg-[#0a0a0f] sm:bg-transparent">
+            <div class="mb-3 inline-flex w-fit items-center gap-2 rounded-[2px] border border-magentaNeon/60 bg-magentaNeon/10 px-2.5 py-1 font-mono text-[11px] font-bold tracking-[0.14em] text-magentaNeon">
+              <span>SEASON 01 // RAIN-PROTOCOL</span>
+            </div>
+            <h1 class="font-mono text-[32px] sm:text-[44px] font-bold leading-[1.1] tracking-[0.04em] text-cyanNeon cyan-text-glow">
+              零号协议
+            </h1>
+            <p class="mt-2 font-mono text-[13px] tracking-[0.14em] text-yellowNeon">
+              HIGH-SPEED CYBERNETIC ARENA ACTION
+            </p>
+            <p class="mt-4 text-[14px] sm:text-[15px] leading-[1.65] text-inkLight/85">
+              在雨夜笼罩的第七高架防线，接入神经超频接口。以毫秒级格挡、磁轨突进与电子脉冲刃，在失控人工智能接管都市主干网前切断“零号协议”。
+            </p>
+            <div class="mt-6 flex flex-wrap items-center gap-3">
+              <a href="#download" class="neon-btn inline-flex items-center gap-2 px-6 py-3 font-mono text-[12px] font-bold tracking-[0.14em] cursor-pointer">
+                <i data-lucide="download" class="h-4 w-4"></i>
+                <span>免费下载客户端</span>
+              </a>
+              <button type="button" onclick="scrollToSection('operators')" class="neon-btn-magenta inline-flex items-center gap-2 px-5 py-3 font-mono text-[12px] font-bold tracking-[0.14em] cursor-pointer">
+                <i data-lucide="crosshair" class="h-4 w-4"></i>
+                <span>查看干员出战</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 世界观介绍 -->
+    <section id="lore" class="mx-auto max-w-[1280px] px-4 py-14 sm:px-6 sm:py-16">
+      <div class="mb-8 flex flex-col gap-2 border-b border-cyanNeon/25 pb-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <div class="font-mono text-[11px] font-bold tracking-[0.14em] text-cyanNeon">SECTOR 01 // WORLD ARCHIVE</div>
+          <h2 class="mt-1 font-mono text-[24px] sm:text-[28px] font-bold tracking-[0.04em] text-white">世界观设定：雨夜九区与双轨对抗</h2>
+        </div>
+        <span class="font-mono text-[11px] tracking-[0.12em] text-inkLight/60">CLEARANCE: LEVEL-4</span>
+      </div>
+
+      <div class="grid gap-4 md:grid-cols-3">
+        <div class="hud-panel p-5">
+          <div class="mb-3 flex items-center justify-between">
+            <span class="font-mono text-[11px] font-bold tracking-[0.14em] text-cyanNeon">01 // 崩塌纪元</span>
+            <i data-lucide="zap" class="h-4 w-4 text-cyanNeon"></i>
+          </div>
+          <h3 class="text-[18px] font-semibold text-white">第七高架主干网停摆</h3>
+          <p class="mt-2 text-[14px] text-inkLight/75">
+            2089 年暴雨夜，城市供电与磁悬浮主控 AI 发生逻辑分歧。底层街区被永久锁定在强电磁雨幕之下，唯有佩戴神经阻尼器的突击手能穿越高架防线。
+          </p>
+        </div>
+
+        <div class="hud-panel p-5">
+          <div class="mb-3 flex items-center justify-between">
+            <span class="font-mono text-[11px] font-bold tracking-[0.14em] text-cyanNeon">02 // 守望协议</span>
+            <i data-lucide="shield" class="h-4 w-4 text-cyanNeon"></i>
+          </div>
+          <h3 class="text-[18px] font-semibold text-white">蓝色脉冲 · 秩序清除小队</h3>
+          <p class="mt-2 text-[14px] text-inkLight/75">
+            致力于手动重写核心路由节点的独立技术佣兵。擅长精确弹反、低延迟突进与高频刀刃连段，确保民用生命维持区不被自动防火墙断电。
+          </p>
+        </div>
+
+        <div class="hud-panel p-5" style="border-color: rgba(255, 0, 255, 0.35);">
+          <div class="mb-3 flex items-center justify-between">
+            <span class="font-mono text-[11px] font-bold tracking-[0.14em] text-magentaNeon">03 // 裂隙阵营</span>
+            <i data-lucide="flame" class="h-4 w-4 text-magentaNeon"></i>
+          </div>
+          <h3 class="text-[18px] font-semibold text-white">品红信号 · 觉醒异常体</h3>
+          <p class="mt-2 text-[14px] text-inkLight/75">
+            主张将全部意识上传至云端网络的激进黑客联盟。他们操控高压电弧陷阱与全息诱饵，在每条空中轨道拦截试图重启旧系统的特遣队员。
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 角色切换 Tab -->
+    <section id="operators" class="mx-auto max-w-[1280px] px-4 py-12 sm:px-6 sm:py-16 border-t border-cyanNeon/20">
+      <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <div class="font-mono text-[11px] font-bold tracking-[0.14em] text-cyanNeon">SECTOR 02 // OPERATORS</div>
+          <h2 class="mt-1 font-mono text-[24px] sm:text-[28px] font-bold tracking-[0.04em] text-white">可操纵干员终端</h2>
+        </div>
+
+        <div class="flex flex-wrap gap-2" role="tablist" aria-label="干员切换">
+          <button type="button" data-op="0" onclick="selectOperator(0)" class="op-tab rounded-[2px] border-2 border-cyanNeon bg-cyanNeon/15 px-4 py-2 font-mono text-[12px] font-bold tracking-[0.1em] text-cyanNeon cursor-pointer">01 苍刃 // KAGERO</button>
+          <button type="button" data-op="1" onclick="selectOperator(1)" class="op-tab rounded-[2px] border border-cyanNeon/30 bg-void px-4 py-2 font-mono text-[12px] font-bold tracking-[0.1em] text-inkLight/70 hover:border-cyanNeon cursor-pointer">02 脉冲 // PULSE</button>
+          <button type="button" data-op="2" onclick="selectOperator(2)" class="op-tab rounded-[2px] border border-cyanNeon/30 bg-void px-4 py-2 font-mono text-[12px] font-bold tracking-[0.1em] text-inkLight/70 hover:border-cyanNeon cursor-pointer">03 绯影 // SHINKU</button>
+        </div>
+      </div>
+
+      <div class="hud-panel p-6 sm:p-8">
+        <div class="grid gap-8 lg:grid-cols-12">
+          <div class="lg:col-span-7 space-y-4">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <span id="op-code" class="rounded-[2px] border border-cyanNeon/50 bg-cyanNeon/10 px-2.5 py-0.5 font-mono text-[11px] font-bold tracking-[0.12em] text-cyanNeon">UNIT-01</span>
+              <span id="op-faction" class="rounded-[2px] border border-yellowNeon/50 bg-yellowNeon/10 px-2.5 py-0.5 font-mono text-[11px] font-bold tracking-[0.12em] text-yellowNeon">近战突破型</span>
+            </div>
+            <h3 id="op-name" class="font-mono text-[26px] sm:text-[32px] font-bold text-white cyan-text-glow">苍刃 · KAGERO</h3>
+            <p id="op-desc" class="text-[14px] sm:text-[15px] leading-[1.7] text-inkLight/80"></p>
+
+            <div class="grid gap-3 pt-2 sm:grid-cols-2">
+              <div class="rounded-[4px] border border-cyanNeon/25 bg-[#0a0a0f]/80 p-3.5">
+                <div class="font-mono text-[11px] tracking-[0.12em] text-cyanNeon">主武器 // PRIMARY</div>
+                <div id="op-weapon" class="mt-1 text-[14px] font-medium text-white"></div>
+              </div>
+              <div class="rounded-[4px] border border-magentaNeon/35 bg-[#0a0a0f]/80 p-3.5">
+                <div class="font-mono text-[11px] tracking-[0.12em] text-magentaNeon">终极协议 // ULTIMATE</div>
+                <div id="op-ult" class="mt-1 text-[14px] font-medium text-white"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 flex flex-col justify-between rounded-[4px] border border-cyanNeon/25 bg-[#0a0a0f]/85 p-5">
+            <div>
+              <div class="mb-4 flex items-center justify-between border-b border-cyanNeon/20 pb-2">
+                <span class="font-mono text-[11px] font-bold tracking-[0.14em] text-cyanNeon">战术效能参数 // TELEMETRY</span>
+                <i data-lucide="activity" class="h-4 w-4 text-cyanNeon"></i>
+              </div>
+              <div id="op-stats" class="space-y-4"></div>
+            </div>
+            <div class="mt-6 border-t border-cyanNeon/20 pt-3 font-mono text-[11px] text-inkLight/60">
+              STATUS: COMBAT READY // NEURAL SYNC 98.4%
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 新闻列表 -->
+    <section id="news" class="mx-auto max-w-[1280px] px-4 py-12 sm:px-6 sm:py-16 border-t border-cyanNeon/20">
+      <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <div class="font-mono text-[11px] font-bold tracking-[0.14em] text-cyanNeon">SECTOR 03 // DISPATCH</div>
+          <h2 class="mt-1 font-mono text-[24px] sm:text-[28px] font-bold tracking-[0.04em] text-white">最新情报与版本公告</h2>
+        </div>
+        <div class="flex flex-wrap gap-2" role="tablist" aria-label="公告分类">
+          <button type="button" data-news="all" onclick="filterNews('all')" class="news-tab rounded-[2px] border border-cyanNeon bg-cyanNeon/15 px-3 py-1 font-mono text-[11px] font-bold text-cyanNeon cursor-pointer">ALL</button>
+          <button type="button" data-news="patch" onclick="filterNews('patch')" class="news-tab rounded-[2px] border border-cyanNeon/25 px-3 py-1 font-mono text-[11px] text-inkLight/70 hover:border-cyanNeon cursor-pointer">PATCH</button>
+          <button type="button" data-news="event" onclick="filterNews('event')" class="news-tab rounded-[2px] border border-cyanNeon/25 px-3 py-1 font-mono text-[11px] text-inkLight/70 hover:border-cyanNeon cursor-pointer">EVENT</button>
+        </div>
+      </div>
+
+      <div id="news-list" class="grid gap-3"></div>
+    </section>
+
+    <!-- 下载 CTA -->
+    <section id="download" class="mx-auto max-w-[1280px] px-4 py-14 sm:px-6 sm:py-20 border-t border-cyanNeon/20">
+      <div class="hud-panel p-6 sm:p-10">
+        <div class="grid gap-6 lg:grid-cols-12 lg:items-center">
+          <div class="lg:col-span-7">
+            <div class="font-mono text-[11px] font-bold tracking-[0.14em] text-greenNeon">READY FOR DEPLOYMENT // FREE TO PLAY</div>
+            <h2 class="mt-2 font-mono text-[26px] sm:text-[32px] font-bold text-white cyan-text-glow">立即接入零号协议客户端</h2>
+            <p class="mt-2 text-[14px] text-inkLight/75">
+              支持跨平台联机与 120Hz 高帧率战斗渲染。选择目标运行环境获取最新稳定版安装包（校验码 SHA-256 自动随包提供）。
+            </p>
+          </div>
+          <div class="lg:col-span-5 flex flex-col gap-3">
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" data-plat="Windows PC" onclick="selectPlatform(this)" class="plat-btn rounded-[2px] border border-cyanNeon bg-cyanNeon/15 py-2 font-mono text-[11px] font-bold text-cyanNeon cursor-pointer">Windows PC</button>
+              <button type="button" data-plat="PlayStation 5" onclick="selectPlatform(this)" class="plat-btn rounded-[2px] border border-cyanNeon/30 py-2 font-mono text-[11px] text-inkLight/75 hover:border-cyanNeon cursor-pointer">PS5</button>
+              <button type="button" data-plat="SteamOS" onclick="selectPlatform(this)" class="plat-btn rounded-[2px] border border-cyanNeon/30 py-2 font-mono text-[11px] text-inkLight/75 hover:border-cyanNeon cursor-pointer">SteamOS</button>
+            </div>
+            <button type="button" onclick="triggerDownload()" class="neon-btn flex w-full items-center justify-center gap-2 py-3.5 font-mono text-[13px] font-bold tracking-[0.14em] cursor-pointer">
+              <i data-lucide="download-cloud" class="h-4 w-4"></i>
+              <span id="download-btn-label">下载 WINDOWS PC 客户端 (v0.9.4)</span>
+            </button>
+            <div id="download-msg" class="hidden rounded-[2px] border border-greenNeon/40 bg-greenNeon/10 px-3 py-2 font-mono text-[11px] text-greenNeon"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t border-cyanNeon/20 py-6">
+    <div class="mx-auto flex max-w-[1280px] flex-col gap-2 px-4 font-mono text-[11px] text-inkLight/55 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+      <span>ZERO://PROTOCOL // StyleKit `cyberpunk-neon` 基准验证页面</span>
+      <span>SERVER LATENCY: 18ms // NO ORDINARY SHADOWS</span>
+    </div>
+  </footer>
+
+  <script>
+    const operators = [
+      {
+        code: 'UNIT-01 // VANGUARD',
+        faction: '近战突破型',
+        name: '苍刃 · KAGERO',
+        desc: '前第七高架护卫队首席突击手。擅长利用高架铁轨的雨幕反射隐蔽身形，并在敌方火力抬手瞬间完成零帧居合弹反，将敌方弹道转化为自身的充能弧光。',
+        weapon: '高频振动太刀「苍蓝雨」',
+        ult: '超频瞬断：2.4 秒内时间流减速并连续斩击目标区域',
+        stats: [
+          { label: '机动速度 MOBILITY', val: 92, color: 'bg-cyanNeon' },
+          { label: '爆发伤害 BURST', val: 88, color: 'bg-cyanNeon' },
+          { label: '装甲防护 ARMOR', val: 64, color: 'bg-yellowNeon' },
+          { label: '骇入干扰 HACK', val: 58, color: 'bg-magentaNeon' },
+        ],
+      },
+      {
+        code: 'UNIT-02 // RECON',
+        faction: '战术骇入型',
+        name: '脉冲 · PULSE',
+        desc: '专精高频电磁渗透与战场信息压制的技术支援干员。可远程劫持高架炮塔与照明无人机，为队友打开穿墙视野并强制打断敌方护盾充能。',
+        weapon: '电磁脉冲卡宾枪「E-77」',
+        ult: '全频静默：展开半径 25 米的屏蔽穹顶，封锁所有敌方技能',
+        stats: [
+          { label: '机动速度 MOBILITY', val: 76, color: 'bg-cyanNeon' },
+          { label: '爆发伤害 BURST', val: 70, color: 'bg-cyanNeon' },
+          { label: '装甲防护 ARMOR', val: 52, color: 'bg-yellowNeon' },
+          { label: '骇入干扰 HACK', val: 96, color: 'bg-magentaNeon' },
+        ],
+      },
+      {
+        code: 'UNIT-03 // ASSAULT',
+        faction: '中远距离压制',
+        name: '绯影 · SHINKU',
+        desc: '游走于旧城摩天楼天台的狙击与热能追踪专家。使用双模式导轨步枪精准点杀核心节点，一旦触发过载标记即可造成连锁爆破。',
+        weapon: '双模磁轨长枪「绯红信号」',
+        ult: '轨道穿透射束：无视掩体穿透整条通道并引爆过载标记',
+        stats: [
+          { label: '机动速度 MOBILITY', val: 72, color: 'bg-cyanNeon' },
+          { label: '爆发伤害 BURST', val: 95, color: 'bg-cyanNeon' },
+          { label: '装甲防护 ARMOR', val: 60, color: 'bg-yellowNeon' },
+          { label: '骇入干扰 HACK', val: 74, color: 'bg-magentaNeon' },
+        ],
+      },
+    ];
+
+    const newsItems = [
+      { type: 'patch', tag: 'PATCH', color: 'text-cyanNeon border-cyanNeon/40', date: '2026-12-16', title: 'v0.9.4 平衡性热更新：优化高架雨夜地图弹反判定窗口与网络预测延迟' },
+      { type: 'event', tag: 'EVENT', color: 'text-magentaNeon border-magentaNeon/50', date: '2026-12-14', title: '「雨夜第七防线」跨服锦标赛报名开启，冠军战队将获限定霓虹武器涂装' },
+      { type: 'patch', tag: 'PATCH', color: 'text-cyanNeon border-cyanNeon/40', date: '2026-12-10', title: '干员「脉冲」技能组重做说明：全频静默冷却时间下调至 42 秒' },
+      { type: 'event', tag: 'EVENT', color: 'text-yellowNeon border-yellowNeon/50', date: '2026-12-05', title: 'SteamOS 与高刷显示器专项认证公布：原生支持 120FPS 帧率锁定' },
+    ];
+
+    let selectedPlatform = 'Windows PC';
+    let currentNewsFilter = 'all';
+
+    function selectOperator(idx) {
+      const op = operators[idx];
+      document.querySelectorAll('.op-tab').forEach((btn, i) => {
+        btn.className =
+          i === idx
+            ? 'op-tab rounded-[2px] border-2 border-cyanNeon bg-cyanNeon/15 px-4 py-2 font-mono text-[12px] font-bold tracking-[0.1em] text-cyanNeon cursor-pointer'
+            : 'op-tab rounded-[2px] border border-cyanNeon/30 bg-void px-4 py-2 font-mono text-[12px] font-bold tracking-[0.1em] text-inkLight/70 hover:border-cyanNeon cursor-pointer';
+      });
+      document.getElementById('op-code').textContent = op.code;
+      document.getElementById('op-faction').textContent = op.faction;
+      document.getElementById('op-name').textContent = op.name;
+      document.getElementById('op-desc').textContent = op.desc;
+      document.getElementById('op-weapon').textContent = op.weapon;
+      document.getElementById('op-ult').textContent = op.ult;
+      document.getElementById('op-stats').innerHTML = op.stats
+        .map(
+          (s) => `
+          <div>
+            <div class="mb-1 flex justify-between font-mono text-[11px]">
+              <span class="text-inkLight/80">${s.label}</span>
+              <span class="text-cyanNeon">${s.val}/100</span>
+            </div>
+            <div class="h-2 w-full bg-cyanNeon/10">
+              <div class="h-full ${s.color}" style="width: ${s.val}%"></div>
+            </div>
+          </div>
+        `
+        )
+        .join('');
+    }
+
+    function filterNews(next) {
+      currentNewsFilter = next;
+      document.querySelectorAll('.news-tab').forEach((btn) => {
+        const active = btn.dataset.news === next;
+        btn.className = active
+          ? 'news-tab rounded-[2px] border border-cyanNeon bg-cyanNeon/15 px-3 py-1 font-mono text-[11px] font-bold text-cyanNeon cursor-pointer'
+          : 'news-tab rounded-[2px] border border-cyanNeon/25 px-3 py-1 font-mono text-[11px] text-inkLight/70 hover:border-cyanNeon cursor-pointer';
+      });
+      renderNews();
+    }
+
+    function renderNews() {
+      const list = document.getElementById('news-list');
+      const rows = newsItems.filter((n) => currentNewsFilter === 'all' || n.type === currentNewsFilter);
+      list.innerHTML = rows
+        .map(
+          (n) => `
+          <article class="hud-panel flex flex-col gap-2 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+            <div class="flex flex-wrap items-center gap-3">
+              <span class="rounded-[2px] border px-2 py-0.5 font-mono text-[10px] font-bold tracking-[0.12em] ${n.color}">${n.tag}</span>
+              <h3 class="text-[14px] font-medium text-white">${n.title}</h3>
+            </div>
+            <div class="font-mono text-[11px] text-inkLight/55 shrink-0">${n.date}</div>
+          </article>
+        `
+        )
+        .join('');
+    }
+
+    function selectPlatform(el) {
+      selectedPlatform = el.dataset.plat;
+      document.querySelectorAll('.plat-btn').forEach((b) => {
+        b.className =
+          b === el
+            ? 'plat-btn rounded-[2px] border border-cyanNeon bg-cyanNeon/15 py-2 font-mono text-[11px] font-bold text-cyanNeon cursor-pointer'
+            : 'plat-btn rounded-[2px] border border-cyanNeon/30 py-2 font-mono text-[11px] text-inkLight/75 hover:border-cyanNeon cursor-pointer';
+      });
+      document.getElementById('download-btn-label').textContent = `下载 ${selectedPlatform.toUpperCase()} 客户端 (v0.9.4)`;
+    }
+
+    function triggerDownload() {
+      const msg = document.getElementById('download-msg');
+      msg.textContent = `>> 正在为 ${selectedPlatform} 分配高速分发镜像（ZeroProtocol-0.9.4-Setup）...`;
+      msg.classList.remove('hidden');
+    }
+
+    function toggleGameMenu(force) {
+      const menu = document.getElementById('game-mobile-menu');
+      if (typeof force === 'boolean') {
+        menu.classList.toggle('hidden', !force);
+      } else {
+        menu.classList.toggle('hidden');
+      }
+    }
+
+    function scrollToSection(id) {
+      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    selectOperator(0);
+    renderNews();
+    lucide.createIcons();
+  </script>
+</body>
+</html>

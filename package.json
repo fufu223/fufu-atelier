@@ -1,0 +1,32 @@
+{
+  "name": "fufu-atelier",
+  "version": "1.0.0",
+  "description": "阿福画室（Fufu Atelier）——兼容 DSH、Codex、Antigravity、Claude Code 与 Cursor 的通用多风格 AI 前端设计与防噪点质检工作流",
+  "license": "MIT",
+  "type": "module",
+  "author": "fufu223 (黑虎阿福)",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/fufu223/fufu-atelier.git"
+  },
+  "homepage": "https://github.com/fufu223/fufu-atelier#readme",
+  "keywords": [
+    "ai-design",
+    "agent-skill",
+    "design-system",
+    "stylekit",
+    "mcp",
+    "codex",
+    "dsh",
+    "antigravity",
+    "claude-code",
+    "frontend-workflow"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "install:skills": "node scripts/install.mjs --target=all",
+    "verify": "node scripts/verify.mjs"
+  }
+}

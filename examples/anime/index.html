@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>《风寄站台》— 原创动画专题官网</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;600&family=Quicksand:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            paper: '#faf6ea',
+            cream: '#f4e4bc',
+            brown: '#5a4a3a',
+            brownMuted: '#7b6956',
+            sage: '#7cb9a8',
+            skyTeal: '#85cdca',
+            coral: '#e8a87c',
+            roseGrey: '#c38d94',
+          },
+          fontFamily: {
+            serif: ['Noto Serif SC', 'Songti SC', 'Georgia', 'serif'],
+            sans: ['Quicksand', 'PingFang SC', 'Hiragino Maru Gothic ProN', 'Microsoft YaHei', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    :root {
+      --bg-canvas: #faf6ea;
+      --bg-surface: #f4e4bc;
+      --text-primary: #5a4a3a;
+      --text-secondary: #7b6956;
+      --accent-primary: #7cb9a8;
+      --accent-sky: #85cdca;
+      --status-coral: #e8a87c;
+      --status-rose: #c38d94;
+    }
+    body {
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: 'Quicksand', 'PingFang SC', 'Hiragino Maru Gothic ProN', 'Microsoft YaHei', sans-serif;
+      font-size: 15px;
+      line-height: 1.75;
+    }
+    .ghibli-btn {
+      background: linear-gradient(180deg, #85cdca 0%, #7cb9a8 100%);
+      border: 2px solid rgba(124, 185, 168, 0.35);
+      box-shadow: 0 8px 20px rgba(124, 185, 168, 0.28);
+      transition: transform 500ms ease-in-out, box-shadow 500ms ease-in-out;
+    }
+    .ghibli-btn:hover {
+      transform: translateY(-3px) scale(1.01) rotate(0.8deg);
+      box-shadow: 0 14px 28px rgba(124, 185, 168, 0.38);
+    }
+    .ghibli-btn:active {
+      transform: scale(0.98) rotate(0deg);
+    }
+    .story-card {
+      background: linear-gradient(135deg, rgba(255, 252, 244, 0.94) 0%, rgba(244, 228, 188, 0.72) 100%);
+      border: 1px solid rgba(212, 196, 154, 0.65);
+      box-shadow: 0 8px 30px rgba(90, 74, 58, 0.06);
+      transition: transform 550ms ease-in-out, box-shadow 550ms ease-in-out, border-color 550ms ease-in-out;
+    }
+    .story-card:hover {
+      transform: translateY(-4px) rotate(-0.6deg);
+      box-shadow: 0 16px 40px rgba(124, 185, 168, 0.18);
+      border-color: rgba(124, 185, 168, 0.65);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .ghibli-btn, .story-card {
+        transition: none;
+        transform: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-paper text-brown antialiased selection:bg-sage/25">
+  <!-- 顶部导航 -->
+  <header class="sticky top-0 z-30 border-b border-[#d4c49a]/45 bg-paper/90 backdrop-blur-sm">
+    <div class="mx-auto flex max-w-[1120px] items-center justify-between px-5 py-4 sm:px-6">
+      <a href="#top" class="flex items-center gap-3">
+        <span class="flex h-9 w-9 items-center justify-center rounded-full border border-sage/40 bg-cream text-brown">
+          <i data-lucide="wind" class="h-4 w-4 text-sage"></i>
+        </span>
+        <div>
+          <div class="font-serif text-[18px] font-semibold tracking-wide text-brown">风寄站台</div>
+          <div class="text-[11px] tracking-[0.08em] text-brownMuted">KAZE NO EKI · 2026</div>
+        </div>
+      </a>
+
+      <nav class="hidden items-center gap-8 text-[14px] font-medium text-brownMuted md:flex" aria-label="主导航">
+        <a href="#story" class="hover:text-brown transition-colors">剧情简介</a>
+        <a href="#characters" class="hover:text-brown transition-colors">角色档案</a>
+        <a href="#episodes" class="hover:text-brown transition-colors">剧集目录</a>
+        <a href="#staff" class="hover:text-brown transition-colors">制作手记</a>
+      </nav>
+
+      <div class="flex items-center gap-3">
+        <a href="#episodes" class="hidden rounded-full border border-[#d4c49a] bg-cream/70 px-4 py-2 text-[13px] font-medium text-brown hover:border-sage sm:inline-flex items-center gap-1.5">
+          <i data-lucide="play-circle" class="h-4 w-4 text-sage"></i>
+          <span>收看最新话</span>
+        </a>
+        <button type="button" onclick="toggleAnimeMenu()" aria-label="展开导航菜单" class="rounded-full border border-[#d4c49a] bg-cream/60 p-2 text-brown md:hidden cursor-pointer">
+          <i data-lucide="menu" class="h-4 w-4"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- 移动端折叠菜单 -->
+    <div id="anime-mobile-menu" class="hidden border-t border-[#d4c49a]/40 bg-paper px-5 py-4 md:hidden">
+      <div class="flex flex-col gap-3 text-[14px] text-brown">
+        <a href="#story" onclick="toggleAnimeMenu(false)" class="py-1">剧情简介</a>
+        <a href="#characters" onclick="toggleAnimeMenu(false)" class="py-1">角色档案</a>
+        <a href="#episodes" onclick="toggleAnimeMenu(false)" class="py-1">剧集目录</a>
+        <a href="#staff" onclick="toggleAnimeMenu(false)" class="py-1">制作手记</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- 主视觉 Hero -->
+    <section class="mx-auto max-w-[1120px] px-5 pt-6 pb-16 sm:px-6 sm:pt-10 sm:pb-24">
+      <div class="relative overflow-hidden rounded-[24px] border-2 border-[#d4c49a]/55 bg-cream shadow-[0_12px_36px_rgba(90,74,58,0.08)]">
+        <div class="aspect-[16/9] w-full">
+          <img src="assets/hero.jpg" alt="山丘尽头的海雾小站与等待微风列车的两位旅人" class="h-full w-full object-cover" />
+        </div>
+        <!-- 左侧柔光可读性过渡层（移动端放到底部或独立卡片以防压图文字拥挤） -->
+        <div class="hidden sm:block absolute inset-0 bg-gradient-to-r from-[#faf6ea]/95 via-[#faf6ea]/72 to-transparent"></div>
+        <div class="sm:absolute sm:inset-y-0 sm:left-0 sm:flex sm:max-w-[520px] sm:flex-col sm:justify-center p-6 sm:p-10 bg-paper sm:bg-transparent">
+          <div class="mb-3 inline-flex w-fit items-center gap-2 rounded-full border border-coral/40 bg-coral/20 px-3 py-1 text-[12px] font-medium text-brown">
+            <i data-lucide="sparkles" class="h-3.5 w-3.5 text-coral"></i>
+            <span>原创剧场系长篇动画 · 全 12 话放送中</span>
+          </div>
+          <h1 class="font-serif text-[32px] sm:text-[48px] font-semibold leading-[1.15] tracking-[-0.01em] text-brown">
+            风寄站台
+          </h1>
+          <p class="mt-2 font-serif text-[16px] sm:text-[18px] text-brownMuted">
+            在云海停靠的第五号月台，把未曾寄出的信交给下一阵南风。
+          </p>
+          <p class="mt-4 text-[14px] sm:text-[15px] leading-[1.75] text-brown/90">
+            沿着废弃的海岸高架铁道，记录高空风信的测绘少女与修理旧式时钟的滑翔机技师相遇，共同找回那列只在夏季大雾中现身的“寄信列车”。
+          </p>
+          <div class="mt-6 flex flex-wrap items-center gap-3">
+            <a href="#episodes" class="ghibli-btn inline-flex items-center gap-2 rounded-full px-6 py-3 text-[15px] font-medium text-white cursor-pointer">
+              <i data-lucide="compass" class="h-4 w-4"></i>
+              <span>浏览放送剧集</span>
+            </a>
+            <a href="#characters" class="inline-flex items-center gap-2 rounded-full border border-[#d4c49a] bg-paper/90 px-5 py-3 text-[14px] font-medium text-brown hover:border-sage transition-colors cursor-pointer">
+              <span>认识旅伴</span>
+              <i data-lucide="arrow-down-right" class="h-4 w-4 text-sage"></i>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- 杂志刊头式信息栏 -->
+      <div class="mt-6 grid grid-cols-2 gap-4 rounded-[20px] border border-[#d4c49a]/55 bg-cream/40 px-5 py-4 sm:grid-cols-4">
+        <div>
+          <div class="text-[12px] text-brownMuted">原作 / 监督</div>
+          <div class="mt-0.5 font-serif text-[15px] font-medium text-brown">高桥和希 · 苍井夏</div>
+        </div>
+        <div>
+          <div class="text-[12px] text-brownMuted">动画制作</div>
+          <div class="mt-0.5 font-serif text-[15px] font-medium text-brown">白昼云房工作室</div>
+        </div>
+        <div>
+          <div class="text-[12px] text-brownMuted">放送时间</div>
+          <div class="mt-0.5 font-serif text-[15px] font-medium text-brown">每周日 22:30</div>
+        </div>
+        <div>
+          <div class="text-[12px] text-brownMuted">音乐监督</div>
+          <div class="mt-0.5 font-serif text-[15px] font-medium text-brown">泽野木澄子</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 杂志式排版：剧情简介 -->
+    <section id="story" class="mx-auto max-w-[1120px] px-5 pb-20 sm:px-6 sm:pb-28">
+      <div class="mb-8 flex items-end justify-between border-b border-[#d4c49a]/50 pb-4">
+        <div>
+          <div class="text-[12px] font-medium tracking-[0.08em] text-sage">CHAPTER 01 · SYNOPSIS</div>
+          <h2 class="mt-1 font-serif text-[28px] sm:text-[32px] font-semibold text-brown">故事与世界观序章</h2>
+        </div>
+        <span class="hidden text-[13px] text-brownMuted sm:inline">刊号 No.07 · 海雾铁道手札</span>
+      </div>
+
+      <div class="grid gap-8 lg:grid-cols-12">
+        <div class="lg:col-span-5">
+          <div class="story-card rounded-[24px] p-7">
+            <i data-lucide="quote" class="mb-4 h-6 w-6 text-roseGrey"></i>
+            <blockquote class="font-serif text-[20px] leading-[1.6] text-brown">
+              “并不是每封写好的信都需要地址；只要它足够轻，风就知道该把它吹向谁的窗台。”
+            </blockquote>
+            <div class="mt-5 border-t border-[#d4c49a]/50 pt-4 text-[13px] text-brownMuted">
+              ——《风寄站台》第一话 · 高架站长的笔记本
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-7 space-y-5 text-[15px] leading-[1.85] text-brown/90">
+          <p>
+            <span class="float-left mr-3 mt-1 flex h-11 w-11 items-center justify-center rounded-[14px] bg-sage/20 font-serif text-[24px] font-semibold text-brown">在</span>
+            群山与潮汐交界的“雾岬町”，半空中的旧单轨高架桥早已停止客运二十年，唯独每天黄昏四点十五分，铁轨还会随着海风轻轻鸣响。十七岁的风信测绘员<strong>千夏</strong>，带着祖父留下的铜制风向仪住进站舍二楼，试图补全一张空白的高空季风图。
+          </p>
+          <p>
+            直到某个积雨云低垂的午后，机械师少年<strong>陆</strong>驾驶着帆布滑翔机迫降在月台木椅旁，口袋里揣着一只停摆在四点十五分的怀表。随着植物档案员<strong>穗乃果</strong>带着能感应气压变化的苔藓生态瓶加入，三人发现：每当气压降至特定刻度，这列只载着未寄出信件与旧日记忆的蒸汽微风列车，便会重新停靠在站台边缘。
+          </p>
+          <div class="grid grid-cols-1 gap-3 pt-2 sm:grid-cols-3">
+            <div class="rounded-[16px] border border-[#d4c49a]/50 bg-cream/35 p-4">
+              <div class="text-[12px] font-medium text-sage">关键词 · 留白</div>
+              <div class="mt-1 text-[13px] text-brown">手绘水彩背景与慢节奏叙事留白</div>
+            </div>
+            <div class="rounded-[16px] border border-[#d4c49a]/50 bg-cream/35 p-4">
+              <div class="text-[12px] font-medium text-coral">关键词 · 信笺</div>
+              <div class="mt-1 text-[13px] text-brown">每一话对应一封被海风拾起的书信</div>
+            </div>
+            <div class="rounded-[16px] border border-[#d4c49a]/50 bg-cream/35 p-4">
+              <div class="text-[12px] font-medium text-roseGrey">关键词 · 重逢</div>
+              <div class="mt-1 text-[13px] text-brown">连接二十年前海岸镇与今日的铁道</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 角色档案（点击切换详情） -->
+    <section id="characters" class="mx-auto max-w-[1120px] px-5 pb-20 sm:px-6 sm:pb-28">
+      <div class="mb-8 flex flex-col gap-2 border-b border-[#d4c49a]/50 pb-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <div class="text-[12px] font-medium tracking-[0.08em] text-sage">CHAPTER 02 · CHARACTERS</div>
+          <h2 class="mt-1 font-serif text-[28px] sm:text-[32px] font-semibold text-brown">主要角色档案</h2>
+        </div>
+        <p class="text-[13px] text-brownMuted">点击任意角色立绘卡片，切换下方详细设定与人物台词</p>
+      </div>
+
+      <!-- 3 张 3:4 角色立绘卡 -->
+      <div class="grid grid-cols-1 gap-6 sm:grid-cols-3">
+        <button type="button" data-char="0" onclick="selectCharacter(0)" class="char-card story-card group rounded-[24px] p-4 text-left cursor-pointer ring-2 ring-sage">
+          <div class="aspect-[3/4] w-full overflow-hidden rounded-[18px] border border-[#d4c49a]/50 bg-paper">
+            <img src="assets/char-1.jpg" alt="千夏角色立绘" class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
+          </div>
+          <div class="mt-4 flex items-center justify-between">
+            <div>
+              <div class="font-serif text-[20px] font-semibold text-brown">千夏 · Chinatsu</div>
+              <div class="text-[13px] text-brownMuted">风信测绘少女 / CV. 早见沙织</div>
+            </div>
+            <span class="rounded-full bg-sage/20 px-2.5 py-1 text-[11px] font-medium text-brown">主角</span>
+          </div>
+        </button>
+
+        <button type="button" data-char="1" onclick="selectCharacter(1)" class="char-card story-card group rounded-[24px] p-4 text-left cursor-pointer">
+          <div class="aspect-[3/4] w-full overflow-hidden rounded-[18px] border border-[#d4c49a]/50 bg-paper">
+            <img src="assets/char-2.jpg" alt="陆角色立绘" class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
+          </div>
+          <div class="mt-4 flex items-center justify-between">
+            <div>
+              <div class="font-serif text-[20px] font-semibold text-brown">陆 · Riku</div>
+              <div class="text-[13px] text-brownMuted">滑翔机机械师 / CV. 入野自由</div>
+            </div>
+            <span class="rounded-full bg-coral/25 px-2.5 py-1 text-[11px] font-medium text-brown">机械师</span>
+          </div>
+        </button>
+
+        <button type="button" data-char="2" onclick="selectCharacter(2)" class="char-card story-card group rounded-[24px] p-4 text-left cursor-pointer">
+          <div class="aspect-[3/4] w-full overflow-hidden rounded-[18px] border border-[#d4c49a]/50 bg-paper">
+            <img src="assets/char-3.jpg" alt="穗乃果角色立绘" class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
+          </div>
+          <div class="mt-4 flex items-center justify-between">
+            <div>
+              <div class="font-serif text-[20px] font-semibold text-brown">穗乃果 · Honoka</div>
+              <div class="text-[13px] text-brownMuted">植物档案管理员 / CV. 花泽香菜</div>
+            </div>
+            <span class="rounded-full bg-roseGrey/25 px-2.5 py-1 text-[11px] font-medium text-brown">档案员</span>
+          </div>
+        </button>
+      </div>
+
+      <!-- 角色详情展示面板 -->
+      <div id="char-detail-panel" class="mt-8 rounded-[24px] border border-[#d4c49a]/65 bg-cream/45 p-6 sm:p-8">
+        <div class="grid gap-6 md:grid-cols-12 md:items-center">
+          <div class="md:col-span-8 space-y-3">
+            <div class="flex flex-wrap items-center gap-3">
+              <span id="detail-badge" class="rounded-full bg-sage px-3 py-1 text-[12px] font-medium text-white">风信测绘少女</span>
+              <span id="detail-cv" class="text-[13px] text-brownMuted">声优：早见沙织 · 17 岁</span>
+            </div>
+            <h3 id="detail-name" class="font-serif text-[24px] sm:text-[28px] font-semibold text-brown">千夏（Chinatsu）</h3>
+            <p id="detail-bio" class="text-[15px] leading-[1.8] text-brown/90">
+              独自守护海雾小站二楼测绘室的少女。总把黄铜防风护目镜推在额头上，怀里抱着泛黄的卷轴地图。只要听见南风穿过铁轨缝隙的音调变化，就能判断当天高空积雨云的高度。
+            </p>
+            <div class="rounded-[16px] border border-[#d4c49a]/55 bg-paper/80 px-4 py-3 font-serif text-[14px] text-brown">
+              “你看，云层背后还藏着昨天的阳光，今天也适合去等那班车。”
+            </div>
+          </div>
+          <div class="md:col-span-4 space-y-2.5 rounded-[18px] border border-[#d4c49a]/50 bg-paper/85 p-5">
+            <div class="text-[12px] font-medium tracking-[0.06em] text-brownMuted">随身携带物</div>
+            <div id="detail-items" class="space-y-2 text-[14px] text-brown"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 剧集列表 -->
+    <section id="episodes" class="mx-auto max-w-[1120px] px-5 pb-20 sm:px-6 sm:pb-24">
+      <div class="mb-6 flex flex-col gap-3 border-b border-[#d4c49a]/50 pb-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <div class="text-[12px] font-medium tracking-[0.08em] text-sage">CHAPTER 03 · EPISODES</div>
+          <h2 class="mt-1 font-serif text-[28px] sm:text-[32px] font-semibold text-brown">剧集放送目录</h2>
+        </div>
+        <div class="flex flex-wrap gap-2" role="tablist" aria-label="剧集筛选">
+          <button type="button" data-epfilter="all" onclick="filterEpisodes('all')" class="ep-tab rounded-full border border-sage bg-sage px-4 py-1.5 text-[13px] font-medium text-white cursor-pointer">全部剧集</button>
+          <button type="button" data-epfilter="aired" onclick="filterEpisodes('aired')" class="ep-tab rounded-full border border-[#d4c49a] bg-paper px-4 py-1.5 text-[13px] text-brown hover:border-sage cursor-pointer">已放送</button>
+          <button type="button" data-epfilter="upcoming" onclick="filterEpisodes('upcoming')" class="ep-tab rounded-full border border-[#d4c49a] bg-paper px-4 py-1.5 text-[13px] text-brown hover:border-sage cursor-pointer">即将更新</button>
+        </div>
+      </div>
+
+      <div id="episode-list" class="space-y-3"></div>
+    </section>
+  </main>
+
+  <!-- 页脚与广播提醒 -->
+  <footer id="staff" class="border-t border-[#d4c49a]/50 bg-cream/35">
+    <div class="mx-auto flex max-w-[1120px] flex-col gap-6 px-5 py-12 sm:px-6 md:flex-row md:items-center md:justify-between">
+      <div>
+        <div class="font-serif text-[20px] font-semibold text-brown">风寄站台 · 制作委员会</div>
+        <p class="mt-1 text-[13px] text-brownMuted">StyleKit `ghibli-style` 风格基准验证作品 · 原创手绘视觉素材</p>
+      </div>
+      <form onsubmit="event.preventDefault(); subscribeNotice();" class="flex w-full max-w-[380px] items-center gap-3">
+        <input
+          id="remind-email"
+          type="email"
+          placeholder="输入邮箱订阅开播提醒..."
+          class="flex-1 border-b border-[#d4c49a] bg-transparent px-1 py-2 text-[14px] text-brown placeholder:text-brownMuted/70 focus:border-sage focus:outline-none"
+        />
+        <button type="submit" class="rounded-full bg-sage px-4 py-2 text-[13px] font-medium text-white hover:opacity-90 cursor-pointer">订阅</button>
+      </form>
+    </div>
+    <div id="sub-toast" class="hidden mx-auto max-w-[1120px] px-5 pb-6 sm:px-6 text-[13px] text-sage"></div>
+  </footer>
+
+  <script>
+    const characters = [
+      {
+        name: '千夏（Chinatsu）',
+        badge: '风信测绘少女',
+        cv: '声优：早见沙织 · 17 岁',
+        bio: '独自守护海雾小站二楼测绘室的少女。总把黄铜防风护目镜推在额头上，怀里抱着泛黄的卷轴地图。只要听见南风穿过铁轨缝隙的音调变化，就能判断当天高空积雨云的高度。',
+        quote: '“你看，云层背后还藏着昨天的阳光，今天也适合去等那班车。”',
+        items: ['祖父留下的黄铜风向仪', '未填满的高空季风手绘卷轴', '贴有五号月台车票的牛皮本'],
+      },
+      {
+        name: '陆（Riku）',
+        badge: '滑翔机机械师',
+        cv: '声优：入野自由 · 18 岁',
+        bio: '在海角灯塔旁修补双翼滑翔机的沉默少年，手指常带着机油与海盐气味。正在寻找二十年前一架失联观测艇的飞行日志，性格稳重但遇到精密齿轮时会瞬间话多。',
+        quote: '“只要气压差超过三个刻度，这只停掉的怀表就会自己走起来。”',
+        items: ['停摆在 4:15 的铜壳怀表', '帆布翼折叠维修工具包', '珊瑚橙羊毛防风围巾'],
+      },
+      {
+        name: '穗乃果（Honoka）',
+        badge: '植物档案管理员',
+        cv: '声优：花泽香菜 · 17 岁',
+        bio: '负责记录海岸悬崖植物与古铁道沿线苔藓标本的文静少女。怀中的透明生态玻璃瓶培养着一种只在雾天散发微弱青光的“潮风苔”，是感应列车临近的活体晴雨计。',
+        quote: '“苔藓比气象台更早记住雨水来过的方向，我们只管安静读给它听。”',
+        items: ['潮风苔微光玻璃生态瓶', '玳瑁框圆片防雾眼镜', '手抄水彩植物干花索引册'],
+      },
+    ];
+
+    const episodes = [
+      { no: '第 01 话', title: '云海停靠的五号月台', date: '2026-10-04', duration: '24:10', status: 'aired', summary: '千夏在海雾高架站收到一封没有邮票的牛皮信，同日，陆的滑翔机降落在废弃木椅旁。' },
+      { no: '第 02 话', title: '四点十五分的铜怀表', date: '2026-10-11', duration: '23:55', status: 'aired', summary: '陆拆解停摆二十年的怀表机芯，两人在老站长室发现了标注“潮风苔”的旧电报。' },
+      { no: '第 03 话', title: '玻璃瓶里的微风预报', date: '2026-10-18', duration: '24:05', status: 'aired', summary: '穗乃果加入小站调查，当玻璃瓶里的苔藓亮起淡青光，远处铁轨传来了久违的汽笛回声。' },
+      { no: '第 04 话', title: '写给灯塔守望者的回信', date: '2026-12-20', duration: '24:20', status: 'upcoming', summary: '微风列车首次在黄昏显影，三人决定搭上末节邮政车厢，把二十年前未送达的信件投递回海角。' },
+    ];
+
+    let currentEpFilter = 'all';
+
+    function selectCharacter(idx) {
+      const c = characters[idx];
+      document.querySelectorAll('.char-card').forEach((card, i) => {
+        if (i === idx) {
+          card.classList.add('ring-2', 'ring-sage');
+        } else {
+          card.classList.remove('ring-2', 'ring-sage');
+        }
+      });
+      document.getElementById('detail-badge').textContent = c.badge;
+      document.getElementById('detail-cv').textContent = c.cv;
+      document.getElementById('detail-name').textContent = c.name;
+      document.getElementById('detail-bio').textContent = c.bio;
+      document.getElementById('char-detail-panel').querySelector('blockquote, .font-serif.text-\\[14px\\]').textContent = c.quote;
+      document.getElementById('detail-items').innerHTML = c.items
+        .map((it) => `<div class="flex items-center gap-2"><i data-lucide="feather" class="h-3.5 w-3.5 text-sage shrink-0"></i><span>${it}</span></div>`)
+        .join('');
+      lucide.createIcons();
+    }
+
+    function filterEpisodes(next) {
+      currentEpFilter = next;
+      document.querySelectorAll('.ep-tab').forEach((btn) => {
+        const active = btn.dataset.epfilter === next;
+        btn.className = active
+          ? 'ep-tab rounded-full border border-sage bg-sage px-4 py-1.5 text-[13px] font-medium text-white cursor-pointer'
+          : 'ep-tab rounded-full border border-[#d4c49a] bg-paper px-4 py-1.5 text-[13px] text-brown hover:border-sage cursor-pointer';
+      });
+      renderEpisodes();
+    }
+
+    function renderEpisodes() {
+      const list = document.getElementById('episode-list');
+      const rows = episodes.filter((e) => currentEpFilter === 'all' || e.status === currentEpFilter);
+      list.innerHTML = rows
+        .map((ep) => {
+          const badge =
+            ep.status === 'aired'
+              ? '<span class="rounded-full bg-sage/20 px-2.5 py-0.5 text-[11px] font-medium text-brown">已放送</span>'
+              : '<span class="rounded-full bg-coral/25 px-2.5 py-0.5 text-[11px] font-medium text-brown">即将更新</span>';
+          return `
+            <article class="rounded-[18px] border border-[#d4c49a]/60 bg-paper/90 p-5 transition-colors duration-300 hover:border-sage">
+              <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <div class="flex flex-wrap items-center gap-2.5">
+                  <span class="text-[12px] font-semibold tracking-[0.06em] text-sage">${ep.no}</span>
+                  <h3 class="font-serif text-[18px] font-medium text-brown">${ep.title}</h3>
+                  ${badge}
+                </div>
+                <div class="flex items-center gap-4 text-[12px] text-brownMuted">
+                  <span class="inline-flex items-center gap-1"><i data-lucide="calendar" class="h-3.5 w-3.5"></i>${ep.date}</span>
+                  <span class="inline-flex items-center gap-1"><i data-lucide="clock" class="h-3.5 w-3.5"></i>${ep.duration}</span>
+                </div>
+              </div>
+              <p class="mt-2 text-[14px] text-brownMuted">${ep.summary}</p>
+            </article>
+          `;
+        })
+        .join('');
+      lucide.createIcons();
+    }
+
+    function toggleAnimeMenu(force) {
+      const menu = document.getElementById('anime-mobile-menu');
+      if (typeof force === 'boolean') {
+        menu.classList.toggle('hidden', !force);
+      } else {
+        menu.classList.toggle('hidden');
+      }
+    }
+
+    function subscribeNotice() {
+      const email = document.getElementById('remind-email').value.trim();
+      const box = document.getElementById('sub-toast');
+      box.textContent = email ? `已登记 ${email}，将在每周日开播前 30 分钟发送通知。` : '请输入有效的邮箱地址以开启开播提醒。';
+      box.classList.remove('hidden');
+    }
+
+    selectCharacter(0);
+    renderEpisodes();
+    lucide.createIcons();
+  </script>
+</body>
+</html>
