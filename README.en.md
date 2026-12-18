@@ -3,7 +3,7 @@
 ![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)
 ![Skill Standard](https://img.shields.io/badge/Agent_Skill-fufu--atelier-6366f1?style=flat-square)
 ![Clients](https://img.shields.io/badge/Clients-DSH_%7C_Codex_%7C_Antigravity_%7C_Claude_Code-0ea5e9?style=flat-square)
-![Version](https://img.shields.io/badge/Version-1.0.0-f59e0b?style=flat-square)
+![Version](https://img.shields.io/badge/Version-1.1.0-f59e0b?style=flat-square)
 
 [简体中文](README.md) · **English**
 
@@ -15,6 +15,16 @@
 - **7 Hard Anti-Noise Rules**: Bans emoji-as-icons (uses Lucide / Iconify), bans CSS-drawn fake illustrations, caps decorative effects at 1 per page, enforces aspect-ratio preservation, and forbids mixing incompatible component libraries.
 - **Cross-Client Compatibility**: Ships ready-to-use adapters and a zero-dependency installer for **DSH, Codex, Antigravity, Claude Code, and Cursor**.
 - **True `390px` Mobile CDP Verification**: Includes [`scripts/cdp-screenshot.ps1`](scripts/cdp-screenshot.ps1) using Chrome DevTools Protocol (`Emulation.setDeviceMetricsOverride`) to bypass the ~500px Win32 Chromium minimum window width and verify `scrollWidth <= clientWidth`.
+
+## Dynamic Redesign Tiering (`L1 / L2 / L3`)
+
+To prevent legacy page refactors from collapsing into shallow CSS-only re-skinning, `fufu-atelier` dynamically selects a tier based on user intent (never hardcoded):
+
+| Tier | Trigger Intent | Weights (IA / Interaction / Tokens / Cleanup) | Rule |
+|---|---|---|---|
+| **`L1 · Re-skin / Light Fix`** | Explicit simple fix, "keep layout", palette/dark-mode swap, or `L1` | `10% / 30% / 60%` | **Routes to L1**: preserves existing DOM skeleton and fixes visual tokens or noise |
+| **`L2 · Redesign`** *(default for refactors)* | "Redesign / modernize this old page" without layout lock | **`45% / 25% / 20% / 10%`** | Overrides upstream "reuse structure" hints, diagnoses 3+ structural flaws first, refactors at least 3 of 4 structural areas, and passes a grayscale wireframe diff check |
+| **`L3 · Re-architect`** | "Rebuild flows / merge or split pages" or `L3` | `50% / 30% / 15% / 5%` | Full information-architecture and workflow restructuring |
 
 ## Benchmark Showcase
 

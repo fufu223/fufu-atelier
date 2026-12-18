@@ -3,7 +3,7 @@
 ![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)
 ![Skill Standard](https://img.shields.io/badge/Agent_Skill-fufu--atelier-6366f1?style=flat-square)
 ![Clients](https://img.shields.io/badge/Clients-DSH_%7C_Codex_%7C_Antigravity_%7C_Claude_Code-0ea5e9?style=flat-square)
-![Version](https://img.shields.io/badge/Version-1.0.0-f59e0b?style=flat-square)
+![Version](https://img.shields.io/badge/Version-1.1.0-f59e0b?style=flat-square)
 
 **简体中文** · [English](README.en.md)
 
@@ -33,6 +33,20 @@ flowchart LR
   F -->|不通过| E
   F -->|通过| G["10. 验收交付"]
 ```
+
+---
+
+## 旧页面翻新分档（L1 / L2 / L3）
+
+翻新已有前端页面时，AI 很容易出于“最小 Diff 惯性”只改配色圆角而保留陈旧骨架，退化成**原地换肤（Re-skinning）**。`fufu-atelier` 采用**动态判档（不写死）**：
+
+| 档位 | 触发语义 | 权重分配（架构 / 交互 / Token / 细节） | 行为准则 |
+|---|---|---|---|
+| **`L1 · Re-skin / Light Fix`** | 用户明确要求“当前版本简单修复、别动布局、只换配色/暗黑、修错位或噪点”，或显式指定 `L1` | `10% / 30% / 60%`（Token 主导） | **自动走 L1**：保留原 DOM 骨架，仅做样式与视觉质量修复 |
+| **`L2 · Redesign`**（翻新默认） | 用户要求“翻新旧页面、改版、重构 UI”，未限制保留原版式 | **`45% / 25% / 20% / 10%`** | 忽略上游“复用原 DOM 结构”提示；先出 3 条病灶诊断；导航/首屏/交互/去卡片化至少重构 3 项，并通过灰度线框对比验收 |
+| **`L3 · Re-architect`** | 用户要求“重做流程、合并拆分页、推倒重塑”或指定 `L3` | `50% / 30% / 15% / 5%` | 允许重组页面菜单层级、业务路径与交互形态 |
+
+> 判定档位后默认直接执行（不在编码前额外卡轮次确认），并在回复开头明示当前档位以便随时切换。
 
 ---
 
